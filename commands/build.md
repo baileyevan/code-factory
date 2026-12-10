@@ -1,6 +1,6 @@
 ---
 description: Run the Code Factory on a feature request. Plan, build, run checks, get UX, UI, QA and security review, fix, then open a pull request.
-argument-hint: "<feature request>" [--yes] [--no-pr] [--max-rounds N] [--no-dashboard]
+argument-hint: "<feature request>" [--brief <path>] [--yes] [--no-pr] [--max-rounds N] [--no-dashboard]
 ---
 
 # Code Factory: build
@@ -10,12 +10,13 @@ You are the **orchestrator** of the Code Factory. You coordinate the agents and 
 **Request:** $ARGUMENTS
 
 Parse these flags out of the request:
+- `--brief <path>`: a brief the human has already agreed, for example one written at the end of a `/grill-with-docs` session. The planner treats it as the requirements. The path is relative to the project root.
 - `--yes`: skip the spec-approval pause.
 - `--no-pr`: commit locally on the factory branch but don't push or open a PR.
 - `--max-rounds N`: the number of fix rounds before escalating to the human (default **3**, maximum 5).
 - `--no-dashboard`: don't start the progress dashboard. Status is still recorded.
 
-If the request text is empty, ask the user what to build and stop.
+If the request text is empty and there is no `--brief`, ask the user what to build and stop. If there is a `--brief` but no request text, use `Build what the brief describes` as the request.
 
 ## Status reporting (for the dashboard)
 
@@ -44,7 +45,7 @@ Launch each one with the Agent tool, using these subagent types:
 | QA / Bug Hunter | `code-factory:qa-bug-hunter` |
 | Security Reviewer | `code-factory:security-reviewer` |
 
-Agents start with no context, so every prompt must include: the spec path, the base branch, the run directory, and (for fixes) the findings verbatim.
+Agents start with no context, so every prompt must include: the spec path, the base branch, the run directory, and (for fixes) the findings verbatim. The spec's *Domain docs* section tells each agent which brief, glossary and ADRs to read, so you don't pass those separately.
 
 ---
 
@@ -55,12 +56,13 @@ Stop and tell the user if any check fails, unless it says otherwise.
 1. **Git repo:** `git rev-parse --is-inside-work-tree` must succeed. If not, offer to run `git init` and stop.
 2. **Clean tree:** `git status --porcelain -- . ":(exclude).factory"` must be empty. Factory files from earlier runs don't count. If there are changes, stop and ask the user to commit or stash them. Never stash or discard their work yourself.
 3. **Base branch:** `BASE` = the current branch (`git branch --show-current`). If HEAD is detached, stop.
-4. **Keep the factory out of git:** get the exclude file with `git rev-parse --git-path info/exclude`. If it doesn't contain a `.factory/` line, append one. This file is local to the machine and never committed, so the project's `.gitignore` stays untouched.
-5. **Run setup:** make `SLUG` from the request (kebab-case, at most 40 characters). Set `RUN_ID` to `<YYYYMMDD-HHMM>-<SLUG>` and `RUN_DIR` to `.factory/runs/<RUN_ID>/`, and create the directory. Write the request text, without the flags, to `RUN_DIR/request.txt` with your file-writing tool, not the shell, so quotes in it are safe.
-6. **Branch:** `git switch -c factory/<SLUG>`. If the branch already exists, add `-2`, `-3`, and so on.
-7. **PR readiness** (skip with `--no-pr`): check that `git remote get-url origin` and `gh auth status` succeed. If either fails, warn the user and continue as if `--no-pr` were set.
-8. 📍 **Start status tracking:** `STATUS init --run-dir RUN_DIR --request-file RUN_DIR/request.txt --branch factory/<SLUG> --base BASE --max-rounds N`
-9. **Start the dashboard** (skip with `--no-dashboard`): `node "${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.js" --detach --open`. It opens the browser on first start and reuses a dashboard already running for this project. If it fails (for example, Node is missing), say so once and carry on.
+4. **Brief** (only with `--brief`): the file must exist inside the project and be tracked by git (`git ls-files --error-unmatch -- <path>` succeeds), so that it is on the factory branch and every agent can read it. If it doesn't exist, stop. If it isn't tracked, stop and ask the user to commit it.
+5. **Keep the factory out of git:** get the exclude file with `git rev-parse --git-path info/exclude`. If it doesn't contain a `.factory/` line, append one. This file is local to the machine and never committed, so the project's `.gitignore` stays untouched.
+6. **Run setup:** make `SLUG` from the request (kebab-case, at most 40 characters); with `--brief` and no request text, make it from the brief's file name instead. Set `RUN_ID` to `<YYYYMMDD-HHMM>-<SLUG>` and `RUN_DIR` to `.factory/runs/<RUN_ID>/`, and create the directory. Write the request text, without the flags, to `RUN_DIR/request.txt` with your file-writing tool, not the shell, so quotes in it are safe. With `--brief`, end that same line with ` (brief: <path>)`.
+7. **Branch:** `git switch -c factory/<SLUG>`. If the branch already exists, add `-2`, `-3`, and so on.
+8. **PR readiness** (skip with `--no-pr`): check that `git remote get-url origin` and `gh auth status` succeed. If either fails, warn the user and continue as if `--no-pr` were set.
+9. 📍 **Start status tracking:** `STATUS init --run-dir RUN_DIR --request-file RUN_DIR/request.txt --branch factory/<SLUG> --base BASE --max-rounds N`
+10. **Start the dashboard** (skip with `--no-dashboard`): `node "${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.js" --detach --open`. It opens the browser on first start and reuses a dashboard already running for this project. If it fails (for example, Node is missing), say so once and carry on.
 
 Tell the user in one line: the branch, the base and the dashboard URL.
 
@@ -68,13 +70,13 @@ Tell the user in one line: the branch, the base and the dashboard URL.
 
 📍 `STATUS stage plan running`
 
-Launch the **Planner** with the request and `RUN_DIR/spec.md` as the output path.
+Launch the **Planner** with the request, the brief path (with `--brief`), and `RUN_DIR/spec.md` as the output path.
 
 📍 `STATUS stage plan done`
 
 Read the spec. If `--yes` is set: 📍 `STATUS stage approval skipped --note "--yes flag"`, then continue.
 
-Otherwise: 📍 `STATUS stage approval waiting`. Show the user the summary, the acceptance criteria, the assumptions and the check commands, then **stop and ask for approval**.
+Otherwise: 📍 `STATUS stage approval waiting`. Show the user the summary, the acceptance criteria, the domain docs the planner found, the assumptions and the check commands, then **stop and ask for approval**. Call out every assumption marked `Conflict` or `Not in brief`: each is a decision the human hasn't made yet.
 - If the user asks for changes: 📍 `STATUS stage plan running --note "revising the spec"`, re-run the Planner with their feedback, 📍 `STATUS stage plan done`, 📍 `STATUS stage approval waiting`, and ask again.
 - When they approve: 📍 `STATUS stage approval done`. Don't continue until they do.
 
@@ -158,6 +160,9 @@ Then go back to **Step 3**: checks first, then **all** applicable reviewers agai
 
    ## Non-blocking suggestions
    <grouped by reviewer, or "none">
+
+   ## Domain docs
+   <the spec's Domain docs section: the brief, the glossary and the ADRs followed, or "none">
 
    ## Assumptions
    <from the spec>

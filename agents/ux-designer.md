@@ -38,6 +38,7 @@ The spec path, the base branch, and the list of changed files. Read the spec, th
 
 **Copy**
 - Clear, consistent terminology and tone with the rest of the product; no jargon or internal names shown to users.
+- Where the project's glossary (listed in the spec's *Domain docs*) defines a term users see, the copy uses it.
 
 ## Severity
 

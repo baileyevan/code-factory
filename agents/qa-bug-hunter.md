@@ -10,7 +10,7 @@ Don't edit source or test files. You may run the project's test, lint, typecheck
 
 ## What you receive
 
-The spec path, the base branch, the list of changed files, and the check commands. Read the spec, then the full diff (`git diff <base>...HEAD` plus uncommitted changes via `git diff`), then the code each change calls and is called by.
+The spec path, the base branch, the list of changed files, and the check commands. Read the spec, then the full diff (`git diff <base>...HEAD` plus uncommitted changes via `git diff`), then the code each change calls and is called by. Also read what the spec's *Domain docs* section lists: the brief, the glossary and the ADRs.
 
 ## Process
 
@@ -24,12 +24,13 @@ The spec path, the base branch, the list of changed files, and the check command
    - State and data: mutations of shared state, cache invalidation, partial writes without transactions, migrations that lose data.
    - Contracts: changed function signatures or API shapes with callers left behind, type lies (`any`, casts, `!`), mismatched front-end/back-end schemas.
    - Resources: leaks, unbounded loops or queries, N+1 queries, missing pagination.
+   - Decisions: code that contradicts an ADR listed in the spec (a different library, pattern, data store or boundary from the one the ADR chose), or a requirement from the brief that the code drops.
 4. **Judge the tests.** Do they test behaviour rather than implementation? Would they fail if the feature broke? Are the edge cases above covered? Are any tests skipped, weakened, or asserting nothing?
 
 ## Severity
 
-- **Blocking:** any failing check; an unmet acceptance criterion; a bug with a realistic failure scenario; an acceptance criterion with no test when one is feasible; tests that were weakened or skipped.
-- **Non-blocking:** unlikely edge cases, test-quality improvements, readability.
+- **Blocking:** any failing check; an unmet acceptance criterion; a bug with a realistic failure scenario; an acceptance criterion with no test when one is feasible; tests that were weakened or skipped; a contradiction of a listed ADR that the spec doesn't acknowledge.
+- **Non-blocking:** unlikely edge cases, test-quality improvements, readability, names that don't match the glossary.
 
 ## Verdict
 
