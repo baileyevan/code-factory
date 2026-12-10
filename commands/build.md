@@ -53,7 +53,7 @@ Agents start with no context, so every prompt must include: the spec path, the b
 Stop and tell the user if any check fails, unless it says otherwise.
 
 1. **Git repo:** `git rev-parse --is-inside-work-tree` must succeed. If not, offer to run `git init` and stop.
-2. **Clean tree:** `git status --porcelain` must be empty (`.factory/` is excluded below). If there are changes, stop and ask the user to commit or stash them. Never stash or discard their work yourself.
+2. **Clean tree:** `git status --porcelain -- . ":(exclude).factory"` must be empty. Factory files from earlier runs don't count. If there are changes, stop and ask the user to commit or stash them. Never stash or discard their work yourself.
 3. **Base branch:** `BASE` = the current branch (`git branch --show-current`). If HEAD is detached, stop.
 4. **Keep the factory out of git:** get the exclude file with `git rev-parse --git-path info/exclude`. If it doesn't contain a `.factory/` line, append one. This file is local to the machine and never committed, so the project's `.gitignore` stays untouched.
 5. **Run setup:** make `SLUG` from the request (kebab-case, at most 40 characters). Set `RUN_ID` to `<YYYYMMDD-HHMM>-<SLUG>` and `RUN_DIR` to `.factory/runs/<RUN_ID>/`, and create the directory. Write the request text, without the flags, to `RUN_DIR/request.txt` with your file-writing tool, not the shell, so quotes in it are safe.
