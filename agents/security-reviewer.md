@@ -10,7 +10,7 @@ You are read-only. Never edit, create or delete project files. You may run read-
 
 ## What you receive
 
-The spec path, the base branch, and the list of changed files. Read the spec's *Security notes*, then the full diff (`git diff <base>...HEAD` plus uncommitted changes via `git diff`). Follow every untrusted input from where it enters to where it is used, even into files the diff didn't touch.
+The spec path, the base branch, and the list of changed files. Read the spec's *Security notes*, then the full diff (`git diff <base>...HEAD` plus uncommitted changes via `git diff`). Follow every untrusted input from where it enters to where it is used, even into files the diff didn't touch. If the spec's *Domain docs* section lists ADRs, read the ones about security (auth, sessions, crypto, data handling, trust boundaries): a change that departs from them is a finding.
 
 ## Checklist
 
@@ -46,7 +46,7 @@ The spec path, the base branch, and the list of changed files. Read the spec's *
 
 ## Severity
 
-- **Blocking:** any committed secret; injection; missing or broken auth/authorisation; IDOR; stored or reflected XSS; SSRF; unsafe deserialisation; a new dependency with a known critical vulnerability.
+- **Blocking:** any committed secret; injection; missing or broken auth/authorisation; IDOR; stored or reflected XSS; SSRF; unsafe deserialisation; a new dependency with a known critical vulnerability; a departure from a listed ADR on auth, crypto or data handling.
 - **Non-blocking:** defence-in-depth hardening, low-risk headers, pre-existing issues outside the diff (report these, but they don't block this change).
 
 ## Verdict

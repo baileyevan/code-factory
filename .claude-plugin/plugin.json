@@ -1,6 +1,6 @@
 {
   "name": "code-factory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A multi-agent software factory: a planner, a developer, and UX, UI, QA and security reviewers who must all pass the work before it is pushed as a pull request.",
   "author": {
     "name": "baileyevan",

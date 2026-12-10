@@ -52,6 +52,7 @@ That's it. Nothing is copied into your project, so there's nothing to git-ignore
 /code-factory:build "add a dark mode toggle to the settings page"
 /code-factory:build "add rate limiting to the login endpoint" --yes
 /code-factory:build "refactor the invoice export to stream CSV" --no-pr --max-rounds 2
+/code-factory:build --brief docs/briefs/password-reset.md
 
 /code-factory:dashboard           # open the live progress dashboard
 /code-factory:review              # review your current branch/changes, no edits
@@ -60,10 +61,27 @@ That's it. Nothing is copied into your project, so there's nothing to git-ignore
 
 | Flag | Effect |
 |---|---|
+| `--brief <path>` | Build from a brief already agreed with you (see below). The file must be committed |
 | `--yes` | Skip the spec-approval pause |
 | `--no-pr` | Commit on the factory branch locally; don't push |
 | `--max-rounds N` | Fix rounds before escalating to you (default 3, maximum 5) |
 | `--no-dashboard` | Don't open the progress dashboard |
+
+## Working from a brief and domain docs
+
+Every agent reads the project's domain docs where they exist, and the spec lists which ones apply under *Domain docs*:
+
+- `GLOSSARY.md` (or `GLOSSARY-MAP.md` for several contexts): the project's terms. The spec and the code use them.
+- `docs/adr/`: architecture decisions. The planner plans within them, the developer follows them, and QA and Security fail a change that breaks one without the spec saying so.
+- A brief, passed with `--brief`: requirements you have already agreed. Every requirement in it becomes an acceptance criterion, and the planner adds nothing it doesn't ask for.
+
+This pairs with an interview skill such as `/grill-with-docs`, which writes the glossary and ADRs as you answer:
+
+1. `/grill-with-docs <your idea>` and answer until nothing is left open.
+2. Ask Claude to write what you agreed to a brief, e.g. `docs/briefs/password-reset.md`.
+3. Commit the glossary, the ADRs and the brief. The factory needs a clean tree, and this puts them on its branch.
+4. `/code-factory:build --brief docs/briefs/password-reset.md`
+5. Check the spec's *Assumptions* before approving. `Not in brief` marks something the interview missed; `Conflict` marks a brief that disagrees with an ADR.
 
 ## Dashboard
 
