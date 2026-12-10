@@ -1,0 +1,13 @@
+{
+  "name": "code-factory",
+  "version": "0.1.0",
+  "description": "A multi-agent software factory: a planner, a developer, and UX, UI, QA and security reviewers who must all pass the work before it is pushed as a pull request.",
+  "author": {
+    "name": "baileyevan",
+    "url": "https://github.com/baileyevan"
+  },
+  "homepage": "https://github.com/baileyevan/code-factory",
+  "repository": "https://github.com/baileyevan/code-factory",
+  "license": "MIT",
+  "keywords": ["agents", "code-review", "security", "ux", "ui", "qa", "workflow"]
+}
