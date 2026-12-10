@@ -1,6 +1,6 @@
 ---
 description: Run the Code Factory on a feature request. Plan, build, run checks, get UX, UI, QA and security review, fix, then open a pull request.
-argument-hint: "<feature request>" [--yes] [--no-pr] [--max-rounds N]
+argument-hint: "<feature request>" [--yes] [--no-pr] [--max-rounds N] [--no-dashboard]
 ---
 
 # Code Factory: build
@@ -13,8 +13,23 @@ Parse these flags out of the request:
 - `--yes`: skip the spec-approval pause.
 - `--no-pr`: commit locally on the factory branch but don't push or open a PR.
 - `--max-rounds N`: the number of fix rounds before escalating to the human (default **3**, maximum 5).
+- `--no-dashboard`: don't start the progress dashboard. Status is still recorded.
 
 If the request text is empty, ask the user what to build and stop.
+
+## Status reporting (for the dashboard)
+
+The user watches the run on a local dashboard, which reads a status file that you keep up to date with this script:
+
+```
+STATUS = node "${CLAUDE_PLUGIN_ROOT}/scripts/status.js"
+```
+
+Run it from the project root at every point marked **📍** below. It's a short, local call, so make it a habit, not an afterthought: a step you don't report looks stuck or invisible to the user. Never edit `status.json` by hand.
+
+- Keep `--note` values short and plain: no double quotes, backticks or `$`.
+- If a status call fails, mention it once and carry on. Status reporting never blocks or fails a run.
+- If the user cancels, or you have to stop for an unexpected reason, record it first: 📍 `STATUS state cancelled --note "<why>"` or `STATUS state failed --note "<why>"`.
 
 ## Agents
 
@@ -41,30 +56,45 @@ Stop and tell the user if any check fails, unless it says otherwise.
 2. **Clean tree:** `git status --porcelain` must be empty (`.factory/` is excluded below). If there are changes, stop and ask the user to commit or stash them. Never stash or discard their work yourself.
 3. **Base branch:** `BASE` = the current branch (`git branch --show-current`). If HEAD is detached, stop.
 4. **Keep the factory out of git:** get the exclude file with `git rev-parse --git-path info/exclude`. If it doesn't contain a `.factory/` line, append one. This file is local to the machine and never committed, so the project's `.gitignore` stays untouched.
-5. **Run setup:** make `SLUG` from the request (kebab-case, at most 40 characters). Set `RUN_ID` to `<YYYYMMDD-HHMM>-<SLUG>` and `RUN_DIR` to `.factory/runs/<RUN_ID>/`, and create the directory.
+5. **Run setup:** make `SLUG` from the request (kebab-case, at most 40 characters). Set `RUN_ID` to `<YYYYMMDD-HHMM>-<SLUG>` and `RUN_DIR` to `.factory/runs/<RUN_ID>/`, and create the directory. Write the request text, without the flags, to `RUN_DIR/request.txt` with your file-writing tool, not the shell, so quotes in it are safe.
 6. **Branch:** `git switch -c factory/<SLUG>`. If the branch already exists, add `-2`, `-3`, and so on.
 7. **PR readiness** (skip with `--no-pr`): check that `git remote get-url origin` and `gh auth status` succeed. If either fails, warn the user and continue as if `--no-pr` were set.
+8. 📍 **Start status tracking:** `STATUS init --run-dir RUN_DIR --request-file RUN_DIR/request.txt --branch factory/<SLUG> --base BASE --max-rounds N`
+9. **Start the dashboard** (skip with `--no-dashboard`): `node "${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.js" --detach --open`. It opens the browser on first start and reuses a dashboard already running for this project. If it fails (for example, Node is missing), say so once and carry on.
 
-Tell the user in one line: the branch, the base and the run directory.
+Tell the user in one line: the branch, the base and the dashboard URL.
 
 ## Step 1: Plan
 
+📍 `STATUS stage plan running`
+
 Launch the **Planner** with the request and `RUN_DIR/spec.md` as the output path.
 
-Read the spec. Unless `--yes` is set, show the user the summary, the acceptance criteria, the assumptions and the check commands, then **stop and ask for approval**. If the user asks for changes, re-run the Planner with their feedback and ask again. Don't continue until they approve.
+📍 `STATUS stage plan done`
+
+Read the spec. If `--yes` is set: 📍 `STATUS stage approval skipped --note "--yes flag"`, then continue.
+
+Otherwise: 📍 `STATUS stage approval waiting`. Show the user the summary, the acceptance criteria, the assumptions and the check commands, then **stop and ask for approval**.
+- If the user asks for changes: 📍 `STATUS stage plan running --note "revising the spec"`, re-run the Planner with their feedback, 📍 `STATUS stage plan done`, 📍 `STATUS stage approval waiting`, and ask again.
+- When they approve: 📍 `STATUS stage approval done`. Don't continue until they do.
 
 ## Step 2: Build
 
+📍 `STATUS stage build running`
+
 Launch the **Developer** in build mode with the spec path. Save its report to `RUN_DIR/round-0-developer.md`.
+
+📍 `STATUS stage build done`
 
 ## Step 3: Automated checks (the gate before review)
 
+📍 `STATUS stage checks running`
+
 Run every check command from the spec's *Check commands* section yourself, in order: typecheck, lint, test, build. Skip any marked `none`. Save the output to `RUN_DIR/round-<n>-checks.md`.
 
-- **All pass (or none defined):** go to Step 4.
-- **Any fail:** this counts as a failed round. Go to Step 5 with the failing command and the last ~60 lines of its output as the blocking finding. Reviewers don't run until the checks are green.
-
-If the spec has no check commands at all, warn the user that the factory is relying on AI review only.
+- **All pass:** 📍 `STATUS stage checks done`, then go to Step 4.
+- **None defined:** 📍 `STATUS stage checks skipped --note "no check commands found"`, warn the user that the factory is relying on AI review only, then go to Step 4.
+- **Any fail:** 📍 `STATUS stage checks failed --note "<command> failed"`. This counts as a failed round. Go to Step 5 with the failing command and the last ~60 lines of its output as the blocking finding. Reviewers don't run until the checks are green.
 
 ## Step 4: Review (in parallel)
 
@@ -74,18 +104,24 @@ Work out which reviewers apply:
 
 List the changed files with `git status --porcelain` (they are uncommitted at this point).
 
+📍 `STATUS stage review running`, then for each reviewer, using the status names `qa`, `security`, `ux` and `ui`:
+- 📍 `STATUS reviewer <name> running` for each one you're about to launch.
+- 📍 `STATUS reviewer <name> skipped --note "no UI surface"` for each skipped one.
+
 Launch every applicable reviewer **in a single message so they run in parallel**. Give each one: the spec path, `BASE`, the list of changed files, the check commands, and this note: "The changes are uncommitted on branch factory/<SLUG>; read them with `git diff` and `git status`." Save each reply to `RUN_DIR/round-<n>-<reviewer>.md`.
 
 Parse the `VERDICT:` block from each reply. If a reply has no parseable verdict, treat it as FAIL and add the finding "reviewer returned no verdict"; re-run that reviewer once before counting it.
 
-- **Every applicable reviewer returns PASS:** go to Step 6.
-- **Any reviewer returns FAIL:** go to Step 5.
+For each verdict: 📍 `STATUS reviewer <name> pass|fail --blocking <count> --nonblocking <count> --report round-<n>-<reviewer>.md`
+
+- **Every applicable reviewer returns PASS:** 📍 `STATUS stage review done`, then go to Step 6.
+- **Any reviewer returns FAIL:** 📍 `STATUS stage review failed --note "<total> blocking findings"`, then go to Step 5.
 
 ## Step 5: Fix loop
 
-Count the rounds. If the fix-round count has reached `--max-rounds`, **escalate**: write `RUN_DIR/report.md` with every still-blocking finding and the developer's disputes, leave the changes uncommitted on the factory branch, show the user the summary, and stop. Ask them to either (a) give guidance and re-run, (b) take over manually, or (c) discard the branch. Never loop past the cap.
+Count the rounds. If the fix-round count has reached `--max-rounds`, **escalate**: write `RUN_DIR/report.md` with every still-blocking finding and the developer's disputes, 📍 `STATUS state escalated --note "<count> blocking findings after <rounds> fix rounds"`, leave the changes uncommitted on the factory branch, show the user the summary, and stop. Ask them to either (a) give guidance and re-run, (b) take over manually, or (c) discard the branch. Never loop past the cap.
 
-Otherwise, launch the **Developer** in fix mode with the spec path and **only the blocking findings**, copied verbatim and grouped by reviewer (or the failing check output). Save its report as `RUN_DIR/round-<n>-developer.md`.
+Otherwise, start the next round: 📍 `STATUS round <n>`, then 📍 `STATUS stage build running --note "fixing <count> blocking findings"`. Launch the **Developer** in fix mode with the spec path and **only the blocking findings**, copied verbatim and grouped by reviewer (or the failing check output). Save its report as `RUN_DIR/round-<n>-developer.md`, then 📍 `STATUS stage build done`.
 
 If the developer *disputes* a finding, pass the dispute to that reviewer next round so it can withdraw or uphold the finding. A finding upheld twice goes to the human at escalation.
 
@@ -93,12 +129,14 @@ Then go back to **Step 3**: checks first, then **all** applicable reviewers agai
 
 ## Step 6: Ship
 
+📍 `STATUS stage ship running`
+
 1. **Final safety sweep.** Before staging, look at `git status --porcelain`:
-   - Abort and escalate if any of these would be committed: `.env*` (except `.env.example`/`.env.sample`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `*.sqlite`/`*.db` files containing data, `credentials*.json`, or files over 5 MB.
+   - Abort and escalate (📍 `STATUS stage ship failed --note "<file> looks sensitive"` and 📍 `STATUS state escalated --note "sensitive file blocked the commit"`) if any of these would be committed: `.env*` (except `.env.example`/`.env.sample`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `*.sqlite`/`*.db` files containing data, `credentials*.json`, or files over 5 MB.
    - Make sure nothing under `.factory/` is staged.
 2. **Stage explicitly.** `git add -- <each changed path>`. Never use `git add -A` or `git add .`.
 3. **Commit** with a Conventional Commits message: `<type>(<scope>): <summary>`. The body summarises the change and lists the acceptance criteria. Never use `--no-verify`. If a pre-commit hook fails, treat its output as a failed check and go to Step 5.
-4. With `--no-pr`, stop here and report the branch and commit.
+4. With `--no-pr`: 📍 `STATUS stage ship done --note "committed locally, no PR"` and 📍 `STATUS state done --note "committed on factory/<SLUG>"`, then stop and report the branch and commit.
 5. **Push:** `git push -u origin factory/<SLUG>`.
 6. **Open the PR:** write `RUN_DIR/pr.md` with:
    ```markdown
@@ -125,7 +163,8 @@ Then go back to **Step 3**: checks first, then **all** applicable reviewers agai
    <from the spec>
    ```
    Then run `gh pr create --base <BASE> --head factory/<SLUG> --title "<commit subject>" --body-file RUN_DIR/pr.md`.
-7. **Never merge the PR.** A human reviews and merges it.
+7. 📍 `STATUS pr <PR URL>`, 📍 `STATUS stage ship done`, 📍 `STATUS state done`. If the push or PR creation fails: 📍 `STATUS stage ship failed --note "<reason>"` and 📍 `STATUS state failed --note "<reason>"`, then tell the user.
+8. **Never merge the PR.** A human reviews and merges it.
 
 ## Step 7: Report
 

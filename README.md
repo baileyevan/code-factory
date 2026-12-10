@@ -53,6 +53,7 @@ That's it. Nothing is copied into your project, so there's nothing to git-ignore
 /code-factory:build "add rate limiting to the login endpoint" --yes
 /code-factory:build "refactor the invoice export to stream CSV" --no-pr --max-rounds 2
 
+/code-factory:dashboard           # open the live progress dashboard
 /code-factory:review              # review your current branch/changes, no edits
 /code-factory:review main --focus "the new checkout flow"
 ```
@@ -62,6 +63,21 @@ That's it. Nothing is copied into your project, so there's nothing to git-ignore
 | `--yes` | Skip the spec-approval pause |
 | `--no-pr` | Commit on the factory branch locally; don't push |
 | `--max-rounds N` | Fix rounds before escalating to you (default 3, maximum 5) |
+| `--no-dashboard` | Don't open the progress dashboard |
+
+## Dashboard
+
+`/code-factory:build` opens a local dashboard in your browser that shows where every run is, live:
+
+- **Pipeline track:** Plan → Your approval → Build/Fix → Checks → Review → Pull request, with each step's status and how long it has taken.
+- **Reviewer cards:** QA, Security, UX and UI, with PASS/FAIL, blocking counts, last round's verdict, and a link to the full report.
+- **Status banner:** says in plain words what's happening, for example *Planning*, *Waiting for you: approve the spec*, *Fixing: round 2 of 3* or *In review: 2 of 4 reviewers have finished*.
+- **Stuck detection:** a plugin hook records a heartbeat on every tool call, including calls inside the agents. If a running factory goes 10 minutes without any activity, the run is flagged **Possibly stuck**, with the last thing it did. A step that runs much longer than usual is flagged too. A run that hits the fix-round cap shows **Needs you**.
+- **Activity log and run files:** every event with timestamps, plus the spec and every review report, readable in the page.
+
+Open it any time with `/code-factory:dashboard`, or stop it with `/code-factory:dashboard --stop`. It needs Node.js 18 or newer. It listens on `127.0.0.1` only, refuses requests addressed to any other host name, is read-only, and shuts itself down after an hour with no open tab.
+
+The heartbeat hook runs on every tool call in every project where the plugin is installed. Outside an active factory run it exits immediately and does nothing, at a cost of roughly 50–100 ms per tool call (mostly Node starting up).
 
 You can also call any agent directly, e.g. ask Claude to "use the code-factory:security-reviewer agent on my changes".
 
@@ -69,6 +85,7 @@ You can also call any agent directly, e.g. ask Claude to "use the code-factory:s
 
 - [Claude Code](https://claude.com/claude-code)
 - `git`
+- [Node.js](https://nodejs.org) 18+ for the dashboard and status tracking
 - [GitHub CLI](https://cli.github.com/) (`gh`), logged in with `gh auth login`, for opening PRs. Without it, the factory still builds and commits locally.
 
 ## What stays out of your repo

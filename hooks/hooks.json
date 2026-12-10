@@ -1,0 +1,17 @@
+{
+  "description": "Code Factory heartbeat: while a factory run is active, stamps .factory/runs/<id>/heartbeat.json on each tool call so the dashboard can spot stuck runs. Does nothing when no run is active.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/heartbeat.js\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
