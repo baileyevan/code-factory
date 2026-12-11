@@ -6,16 +6,25 @@ It works with any stack: the agents detect the language, framework and check com
 
 ## The team
 
-| Agent | Job | Edits code? |
-|---|---|---|
-| `planner` | Turns the request into a spec: acceptance criteria, plan, tests and check commands | No |
-| `developer` | Implements the spec with tests; fixes what reviewers send back | **Yes (the only one)** |
-| `ux-designer` | Flows, loading, empty and error states, forms, accessibility (WCAG 2.2 AA), copy | No |
-| `ui-designer` | Design-system consistency, layout, typography, contrast, responsiveness | No |
-| `qa-bug-hunter` | Runs the checks, verifies every acceptance criterion, hunts for logic bugs and silent failures | No |
-| `security-reviewer` | Secrets, injection, auth and access control, XSS, SSRF, crypto, dependencies | No |
+| Agent | Job | Edits code? | Model |
+|---|---|---|---|
+| `planner` | Turns the request into a spec: acceptance criteria, plan, tests and check commands | No | Opus, high effort |
+| `developer` | Implements the spec with tests; fixes what reviewers send back | **Yes (the only one)** | Sonnet, high effort |
+| `ux-designer` | Flows, loading, empty and error states, forms, accessibility (WCAG 2.2 AA), copy | No | Sonnet, medium effort |
+| `ui-designer` | Design-system consistency, layout, typography, contrast, responsiveness | No | Sonnet, medium effort |
+| `qa-bug-hunter` | Runs the checks, verifies every acceptance criterion, hunts for logic bugs and silent failures | No | Sonnet, high effort |
+| `security-reviewer` | Secrets, injection, auth and access control, XSS, SSRF, crypto, dependencies | No | Opus, high effort |
 
 UX and UI reviews are skipped automatically when a change has no user-facing surface.
+
+### Why these models
+
+Each agent sets `model` and `effort` in its frontmatter (`agents/*.md`), so a run doesn't use Opus for everything.
+
+- **Opus** where a mistake is expensive and the agent runs rarely: the **planner** runs once and every later step builds on its spec; the **security reviewer** has to catch problems no other check will.
+- **Sonnet** for the agents that run every round: the **developer** (the biggest token spend, and it runs again for each fix round), **QA** (works against concrete acceptance criteria and real test output) and the **UX/UI** reviewers (checklist-style reviews, so medium effort).
+
+The `/build` orchestrator itself runs on whatever model your session uses. To change an agent's model, edit its `model:` line (`opus`, `sonnet`, `haiku` or `inherit`).
 
 ## The pipeline
 
@@ -103,6 +112,14 @@ The agents follow your project's `CLAUDE.md` / `AGENTS.md`. To pin the check com
 - test: `pnpm test`
 - lint: `pnpm lint`
 - typecheck: `pnpm tsc --noEmit`
+```
+
+## Testing the plugin
+
+The factory's own scripts (status CLI, heartbeat hook, dashboard server) and agent definitions have tests, using Node's built-in test runner and no dependencies:
+
+```powershell
+npm test
 ```
 
 ## License
