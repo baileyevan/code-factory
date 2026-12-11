@@ -3,7 +3,7 @@
   "private": true,
   "description": "Tests for the Code Factory plugin's scripts and agent definitions. The plugin itself has no dependencies.",
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\""

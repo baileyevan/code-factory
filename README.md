@@ -116,7 +116,7 @@ The agents follow your project's `CLAUDE.md` / `AGENTS.md`. To pin the check com
 
 ## Testing the plugin
 
-The factory's own scripts (status CLI, heartbeat hook, dashboard server) and agent definitions have tests, using Node's built-in test runner and no dependencies:
+The factory's own scripts (status CLI, heartbeat hook, dashboard server) and agent definitions have tests, using Node's built-in test runner (Node 22+) and no dependencies. CI runs them on Linux, Windows and macOS for every pull request:
 
 ```powershell
 npm test
