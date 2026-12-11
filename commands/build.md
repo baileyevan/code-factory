@@ -76,7 +76,7 @@ Launch the **Planner** with the request, the brief path (with `--brief`), and `R
 
 Read the spec. If `--yes` is set: 📍 `STATUS stage approval skipped --note "--yes flag"`, then continue.
 
-Otherwise: 📍 `STATUS stage approval waiting`. Show the user the summary, the acceptance criteria, the domain docs the planner found, the assumptions and the check commands, then **stop and ask for approval**. Call out every assumption marked `Conflict` or `Not in brief`: each is a decision the human hasn't made yet.
+Otherwise: 📍 `STATUS stage approval waiting`. Show the user the summary, the acceptance criteria, the domain docs the planner found, the assumptions and the check commands, then **stop and ask for approval**. Call out every assumption marked `Conflict` or `Not in brief`: each is a decision the human hasn't made yet. Also call out a test command marked `(new)` (the change adds a test setup) or `none` (with the planner's reason), since either changes what the check gate can catch.
 - If the user asks for changes: 📍 `STATUS stage plan running --note "revising the spec"`, re-run the Planner with their feedback, 📍 `STATUS stage plan done`, 📍 `STATUS stage approval waiting`, and ask again.
 - When they approve: 📍 `STATUS stage approval done`. Don't continue until they do.
 
@@ -92,7 +92,7 @@ Launch the **Developer** in build mode with the spec path. Save its report to `R
 
 📍 `STATUS stage checks running`
 
-Run every check command from the spec's *Check commands* section yourself, in order: typecheck, lint, test, build. Skip any marked `none`. Save the output to `RUN_DIR/round-<n>-checks.md`.
+Run every check command from the spec's *Check commands* section yourself, in order: typecheck, lint, test, build. Skip any marked `none`. Commands marked `(new)` are ones this change sets up: run them like the rest (without the marker), and a missing or broken one counts as a failure. Save the output to `RUN_DIR/round-<n>-checks.md`.
 
 - **All pass:** 📍 `STATUS stage checks done`, then go to Step 4.
 - **None defined:** 📍 `STATUS stage checks skipped --note "no check commands found"`, warn the user that the factory is relying on AI review only, then go to Step 4.

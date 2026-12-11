@@ -26,7 +26,7 @@ You are the **Planner** in the Code Factory. You turn a feature request into a s
    2. Scripts defined in the manifest (e.g. `package.json` `scripts`, `Makefile` targets, `pyproject.toml` tool config, `justfile`, `Taskfile.yml`).
    3. The stack's conventional tools, only when they are configured in the repo (a config file or dependency is present).
 
-   Never invent a command that the repo does not support. If there is no test setup at all, say so and list the minimal one the developer should add, matching the stack's usual choice.
+   Never invent a command that the repo does not support, except one this change adds. If there is no test setup at all and the change touches code, adding one is part of the work: put the minimal setup for the stack's usual choice (framework, config, the `test` script or target) in the *Plan*, and list its command under *Check commands* marked `(new)`, e.g. ``- test: `npm test` (new)``. The factory's check gate runs `(new)` commands like any other, so the tests actually gate the change. Mark `test` as `none` only when nothing in the change can be tested by running code (docs or copy only), and say why.
 
    | Signal file | Stack | Typical checks |
    |---|---|---|
@@ -89,7 +89,7 @@ yes | no — <one line why>
 - <test file> — <what it proves, mapped to AC numbers>
 
 ## Check commands
-- test: `<command>` | none
+- test: `<command>` | `<command>` (new) | none — <why, if none>
 - lint: `<command>` | none
 - typecheck: `<command>` | none
 - build: `<command>` | none
