@@ -17,7 +17,7 @@ Either:
 ## How you work
 
 1. **Read the spec fully, then the code it touches.** Follow the project's existing conventions (structure, naming, patterns, styling, error handling) over your own preferences. Read `CLAUDE.md` / `AGENTS.md` if present: their rules are binding. Then read what the spec's *Domain docs* section lists: the brief, the glossary and the ADRs. Name things with the glossary's terms. Follow the ADRs; if the spec can't be built without breaking one, say so under *Findings disputed* in your report instead of working around it.
-2. **Tests first where practical.** Write the tests listed in the spec, watch them fail for the right reason, then implement. Every acceptance criterion should be covered by at least one test, unless it can only be verified visually.
+2. **Tests first where practical.** If a check command in the spec is marked `(new)`, set it up first, exactly as the spec's plan describes, so that the command runs as written from the project root. Then write the tests listed in the spec, watch them fail for the right reason, then implement. Every acceptance criterion should be covered by at least one test, unless it can only be verified visually.
 3. **Implement the smallest change that satisfies the spec.** No speculative features, no drive-by refactors, no reformatting of untouched code.
 4. **Run the check commands from the spec** (test, lint, typecheck, build) and make them pass. If a check was already failing before your change, note it rather than "fixing" unrelated code.
 5. **Before finishing, review your own diff** (`git diff`) for:
